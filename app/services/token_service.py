@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.database import get_db
 from app.models.password_reset_tokens import PasswordResetToken
-from app.utils.date_utils import format_datetime_ist, format_datetime_ist_full, get_utc_now
+from app.utils.date_utils import get_utc_now
 
 oauth2_scheme = HTTPBearer(auto_error=True)
 

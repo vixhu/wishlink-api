@@ -2,7 +2,6 @@ import hashlib
 import base64
 import bcrypt
 
-
 class PasswordService:
     def _pre_hash(self, plain_password: str) -> str:
         digest = hashlib.sha256(plain_password.encode()).digest()
