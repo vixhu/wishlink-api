@@ -3,14 +3,14 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from app.config import settings
-from app.api import auth, users, profile
+from app.api import auth, users
 
 
 app = FastAPI(
-    title="Wishlink API",
-    description="Backend API for Wishlink",
+    title="WishLink API",
+    description="Backend API for WishLink",
     version="1.0.0",
-    docs_url="/" if settings.docs_enabled else None,
+    docs_url="/docs" if settings.docs_enabled else None,
     redoc_url=None,
     openapi_url="/openapi.json" if settings.docs_enabled else None,
 )
@@ -20,8 +20,9 @@ origins = [
     "http://localhost:5173",
 ]
 
-if settings.cors_origins:
-    origins.extend(origin.strip() for origin in settings.cors_origins.split(",") if origin.strip())
+extra_origins = getattr(settings, "cors_origins", None)
+if extra_origins:
+    origins.extend(origin.strip() for origin in extra_origins.split(",") if origin.strip())
 
 app.add_middleware(
     CORSMiddleware,
@@ -45,4 +46,3 @@ def health():
 
 app.include_router(auth.router)
 app.include_router(users.router)
-app.include_router(profile.router)
