@@ -1,15 +1,20 @@
 # Web
 fastapi==0.135.1
 uvicorn[standard]==0.42.0
+python-multipart>=0.0.9
 
 # Config & validation
 pydantic-settings==2.13.1
 python-dotenv>=1.0.0
 
-# Database (MySQL — use mysql+pymysql://... in DATABASE_URL)
+# Database (PostgreSQL — use postgresql+psycopg://... in DATABASE_URL)
 SQLAlchemy==2.0.48
-PyMySQL==1.1.2
+psycopg[binary]>=3.1.18
 
 # Auth
 PyJWT==2.11.0
 pwdlib[argon2]==0.3.1
+
+# Payments & storage (optional in dev)
+razorpay>=1.4.0
+boto3>=1.35.0

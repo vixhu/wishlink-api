@@ -1,0 +1,1 @@
+-- Legacy MySQL schema (archived). Use 001_wishlist_core.sql for PostgreSQL.

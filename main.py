@@ -3,7 +3,9 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from app.config import settings
-from app.api import auth, campaign_images, campaigns, contributions, payment_events, payout_accounts, payouts, users
+from pathlib import Path
+from fastapi.staticfiles import StaticFiles
+from app.api import auth, campaigns, contributions, payment_events, payout_accounts, payouts, users
 
 app = FastAPI(
     title="WishLink API",
@@ -38,13 +40,25 @@ async def global_exception_handler(request: Request, exc: Exception):
 
 @app.get("/health", tags=["Health"])
 def health():
-    return {"status": "ok"}
+    from sqlalchemy import text
+    from app.database import SessionLocal
+    try:
+        db = SessionLocal()
+        db.execute(text("SELECT 1"))
+        db.close()
+        return {"status": "ok", "database": "ok"}
+    except Exception:
+        logging.exception("Health check failed")
+        return JSONResponse(status_code=503, content={"status": "degraded", "database": "error"})
 
 app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(campaigns.router)
-app.include_router(campaign_images.router)
 app.include_router(contributions.router)
 app.include_router(payout_accounts.router)
 app.include_router(payouts.router)
 app.include_router(payment_events.router)
+
+uploads_dir = Path("uploads")
+uploads_dir.mkdir(exist_ok=True)
+app.mount("/uploads", StaticFiles(directory=str(uploads_dir)), name="uploads")
