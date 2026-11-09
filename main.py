@@ -3,7 +3,14 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from app.config import settings
-from app.api import auth, users
+from app.api import auth
+from app.api import campaign_images
+from app.api import campaigns
+from app.api import contributions
+from app.api import payment_events
+from app.api import payout_accounts
+from app.api import payouts
+from app.api import users
 
 
 app = FastAPI(
@@ -46,3 +53,9 @@ def health():
 
 app.include_router(auth.router)
 app.include_router(users.router)
+app.include_router(campaigns.router)
+app.include_router(campaign_images.router)
+app.include_router(contributions.router)
+app.include_router(payout_accounts.router)
+app.include_router(payouts.router)
+app.include_router(payment_events.router)
