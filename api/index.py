@@ -37,7 +37,12 @@ def _startup_error_app(exc: BaseException):
     return fallback
 
 
-try:
-    from main import app
-except Exception as exc:
-    app = _startup_error_app(exc)
+def _load_app():
+    try:
+        from main import app as fastapi_app
+        return fastapi_app
+    except Exception as exc:
+        return _startup_error_app(exc)
+
+
+app = _load_app()
