@@ -2,7 +2,6 @@ from sqlalchemy import Column, String, Boolean, TIMESTAMP, Enum, text
 from sqlalchemy.dialects.mysql import BIGINT
 from app.database import Base
 
-
 class PayoutAccount(Base):
     __tablename__ = "payout_accounts"
 
@@ -22,5 +21,3 @@ class PayoutAccount(Base):
     created_by = Column(TIMESTAMP, server_default=text("CURRENT_TIMESTAMP"))
     updated_at = Column(TIMESTAMP, server_default=text("CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"))
     updated_by = Column(TIMESTAMP, server_default=text("CURRENT_TIMESTAMP"))
-
-    

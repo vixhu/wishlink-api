@@ -2,7 +2,6 @@ from sqlalchemy import Column, String, Text, Boolean, TIMESTAMP, DateTime, Enum,
 from sqlalchemy.dialects.mysql import BIGINT, CHAR
 from app.database import Base
 
-
 class Contribution(Base):
     __tablename__ = "contributions"
 
@@ -30,5 +29,3 @@ class Contribution(Base):
     created_by = Column(TIMESTAMP, server_default=text("CURRENT_TIMESTAMP"))
     updated_at = Column(TIMESTAMP, server_default=text("CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"))
     updated_by = Column(TIMESTAMP, server_default=text("CURRENT_TIMESTAMP"))
-
-    

@@ -2,7 +2,6 @@ from sqlalchemy import Column, String, Text, Boolean, TIMESTAMP, text
 from sqlalchemy.dialects.mysql import BIGINT
 from app.database import Base
 
-
 class User(Base):
     __tablename__ = "users"
 

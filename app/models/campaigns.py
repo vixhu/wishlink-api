@@ -2,7 +2,6 @@ from sqlalchemy import Column, String, Text, TIMESTAMP, DateTime, Enum, text
 from sqlalchemy.dialects.mysql import BIGINT, CHAR
 from app.database import Base
 
-
 class Campaign(Base):
     __tablename__ = "campaigns"
 
@@ -33,4 +32,3 @@ class Campaign(Base):
     created_by = Column(TIMESTAMP, server_default=text("CURRENT_TIMESTAMP"))
     updated_at = Column(TIMESTAMP, server_default=text("CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"))
     updated_by = Column(TIMESTAMP, server_default=text("CURRENT_TIMESTAMP"))
-

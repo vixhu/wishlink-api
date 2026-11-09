@@ -2,7 +2,6 @@ from sqlalchemy import Column, String, Boolean, Integer, TIMESTAMP, text
 from sqlalchemy.dialects.mysql import BIGINT
 from app.database import Base
 
-
 class CampaignImage(Base):
     __tablename__ = "campaign_images"
 
