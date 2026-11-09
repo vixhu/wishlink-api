@@ -136,30 +136,6 @@ CREATE TABLE payouts (
     CONSTRAINT payouts_amount_positive CHECK (amount > 0)
 );
 
-CREATE TABLE password_reset_tokens (
-    id BIGSERIAL PRIMARY KEY,
-    user_id BIGINT NOT NULL,
-    reset_token VARCHAR(255) NOT NULL,
-    expires_at TIMESTAMP NOT NULL,
-    is_used BOOLEAN NOT NULL DEFAULT FALSE,
-    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    created_by BIGINT NOT NULL,
-    updated_at TIMESTAMP NULL
-);
-
-CREATE INDEX ix_password_reset_token ON password_reset_tokens (reset_token);
-
-CREATE TABLE email_verification_tokens (
-    id BIGSERIAL PRIMARY KEY,
-    user_id BIGINT NOT NULL,
-    token VARCHAR(255) NOT NULL UNIQUE,
-    expires_at TIMESTAMP NOT NULL,
-    is_used BOOLEAN NOT NULL DEFAULT FALSE,
-    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE INDEX ix_email_verify_user ON email_verification_tokens (user_id);
-
 CREATE OR REPLACE FUNCTION wishlist_set_updated_at()
 RETURNS TRIGGER AS $$
 BEGIN

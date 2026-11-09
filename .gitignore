@@ -8,3 +8,4 @@ app/__pycache__/config.cpython-313.pyc
 /app/schemas/__pycache__
 /app/utils/__pycache__
 /uploads
+.ruff_cache
