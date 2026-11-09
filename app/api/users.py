@@ -1,16 +1,16 @@
 import logging
 from fastapi import APIRouter, Depends, HTTPException
 from app.schemas.users import MessageResponse, UserCreate, UserResultResponse, UserResponse, UserUpdate
-from app.services.auth_service import AuthService, get_auth_service
+from app.services.auth_service import get_auth_service
 from app.services.token_service import get_bearer_token
-from app.services.user_service import UserService, get_user_service
+from app.services.user_service import get_user_service
 
 router = APIRouter(prefix="/users", tags=["Users"])
 
 @router.get("/{username}", response_model=UserResponse)
 def get_user_from_username(
     username: str,
-    user_service: UserService = Depends(get_user_service),
+    user_service=Depends(get_user_service),
 ):
     try:
         return user_service.get_user_from_username(username)
@@ -23,7 +23,7 @@ def get_user_from_username(
 @router.get("/", response_model=UserResponse)
 def get_user(
     token: str = Depends(get_bearer_token),
-    user_service: UserService = Depends(get_user_service),
+    user_service=Depends(get_user_service),
 ):
     try:
         return user_service.get_user(token)
@@ -36,7 +36,7 @@ def get_user(
 @router.post("/", response_model=UserResultResponse)
 def create_user(
     user_data: UserCreate,
-    auth_service: AuthService = Depends(get_auth_service),
+    auth_service=Depends(get_auth_service),
 ):
     try:
         return auth_service.register_user(user_data)
@@ -50,7 +50,7 @@ def create_user(
 def update_user(
     user_data: UserUpdate,
     token: str = Depends(get_bearer_token),
-    user_service: UserService = Depends(get_user_service),
+    user_service=Depends(get_user_service),
 ):
     try:
         return user_service.update_user(token, user_data)
@@ -60,11 +60,10 @@ def update_user(
         logging.exception("Update user request failed")
         raise HTTPException(status_code=500, detail="Internal server error")
 
-
 @router.delete("/", response_model=MessageResponse)
 def delete_user(
     token: str = Depends(get_bearer_token),
-    user_service: UserService = Depends(get_user_service),
+    user_service=Depends(get_user_service),
 ):
     try:
         return user_service.delete_user(token)
