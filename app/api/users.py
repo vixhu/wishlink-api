@@ -9,6 +9,8 @@ from app.services.user_service import get_user_service
 
 router = APIRouter(prefix="/users", tags=["Users"])
 
+# get
+
 @router.get("/me/contributions", response_model=ContributionListResponse)
 def get_my_contributions(
     token: str = Depends(get_bearer_token),
@@ -32,6 +34,8 @@ def get_user(token: str = Depends(get_bearer_token), user_service=Depends(get_us
         logging.exception("Get user request failed")
         raise HTTPException(status_code=500, detail="Internal server error")
 
+# post
+
 @router.post("/", response_model=UserResultResponse)
 def create_user(user_data: UserCreate, auth_service=Depends(get_auth_service)):
     try:
@@ -41,6 +45,8 @@ def create_user(user_data: UserCreate, auth_service=Depends(get_auth_service)):
     except Exception:
         logging.exception("Create user request failed")
         raise HTTPException(status_code=500, detail="Internal server error")
+
+# put
 
 @router.put("/", response_model=UserResultResponse)
 def update_user(
@@ -55,6 +61,8 @@ def update_user(
     except Exception:
         logging.exception("Update user request failed")
         raise HTTPException(status_code=500, detail="Internal server error")
+
+# delete
 
 @router.delete("/", response_model=MessageResponse)
 def delete_user(token: str = Depends(get_bearer_token), user_service=Depends(get_user_service)):

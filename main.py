@@ -40,6 +40,8 @@ async def global_exception_handler(request: Request, exc: Exception):
     logging.exception("Unhandled server error")
     return JSONResponse(status_code=500, content={"detail": "Internal server error"})
 
+# get
+
 @app.get("/health", tags=["Health"])
 def health():
     from sqlalchemy import text
@@ -54,12 +56,12 @@ def health():
         return JSONResponse(status_code=503, content={"status": "degraded", "database": "error"})
 
 app.include_router(auth.router)
-app.include_router(users.router)
 app.include_router(campaigns.router)
 app.include_router(contributions.router)
+app.include_router(payment_events.router)
 app.include_router(payout_accounts.router)
 app.include_router(payouts.router)
-app.include_router(payment_events.router)
+app.include_router(users.router)
 app.include_router(profiles.router)
 
 uploads_dir = Path("uploads")

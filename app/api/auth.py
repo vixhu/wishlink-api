@@ -7,6 +7,8 @@ from app.services.token_service import get_bearer_token
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
+# post
+
 @router.post("/login", response_model=LoginResponse)
 def login(credentials: UserLogin, auth_service=Depends(get_auth_service)):
     try:

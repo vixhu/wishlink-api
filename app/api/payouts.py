@@ -6,6 +6,8 @@ from app.services.token_service import get_bearer_token
 
 router = APIRouter(prefix="/payouts", tags=["Payouts"])
 
+# get
+
 @router.get("/me", response_model=PayoutListResponse)
 def list_my_payouts(token: str = Depends(get_bearer_token), service=Depends(get_payout_service)):
     try:
@@ -29,6 +31,8 @@ def list_payouts_for_campaign(
     except Exception:
         logging.exception("List payouts request failed")
         raise HTTPException(status_code=500, detail="Internal server error")
+
+# post
 
 @router.post("/", response_model=PayoutResultResponse)
 def create_payout(

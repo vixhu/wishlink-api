@@ -7,6 +7,8 @@ from app.services.token_service import get_bearer_token, get_optional_bearer_tok
 
 router = APIRouter(prefix="/contributions", tags=["Contributions"])
 
+# get
+
 @router.get("/me", response_model=ContributionListResponse)
 def list_my_contributions(
     token: str = Depends(get_bearer_token),
@@ -33,6 +35,22 @@ def list_contributions_for_campaign(
     except Exception:
         logging.exception("List contributions request failed")
         raise HTTPException(status_code=500, detail="Internal server error")
+
+@router.get("/{contribution_id}", response_model=ContributionResponse)
+def get_contribution(
+    contribution_id: int,
+    token: str | None = Depends(get_optional_bearer_token),
+    service=Depends(get_contribution_service),
+):
+    try:
+        return service.get_by_id(contribution_id, token)
+    except HTTPException:
+        raise
+    except Exception:
+        logging.exception("Get contribution request failed")
+        raise HTTPException(status_code=500, detail="Internal server error")
+
+# post
 
 @router.post("/", response_model=ContributionResultResponse)
 def create_contribution(
@@ -75,18 +93,4 @@ def dev_confirm_contribution(
         raise
     except Exception:
         logging.exception("Dev confirm contribution failed")
-        raise HTTPException(status_code=500, detail="Internal server error")
-
-@router.get("/{contribution_id}", response_model=ContributionResponse)
-def get_contribution(
-    contribution_id: int,
-    token: str | None = Depends(get_optional_bearer_token),
-    service=Depends(get_contribution_service),
-):
-    try:
-        return service.get_by_id(contribution_id, token)
-    except HTTPException:
-        raise
-    except Exception:
-        logging.exception("Get contribution request failed")
         raise HTTPException(status_code=500, detail="Internal server error")

@@ -13,6 +13,8 @@ def _reject_reserved_username(username: str):
     if username.strip().lower() in RESERVED_USERNAMES:
         raise HTTPException(status_code=404, detail="User not found")
 
+# get
+
 @router.get("/{username}/campaigns", response_model=CampaignListResponse)
 def get_user_campaigns(username: str, campaign_service=Depends(get_campaign_service)):
     try:

@@ -11,6 +11,8 @@ from app.utils.campaign_form import parse_create_form, parse_update_form, upload
 
 router = APIRouter(prefix="/campaigns", tags=["Campaigns"])
 
+# get
+
 @router.get("/", response_model=CampaignListResponse)
 def list_my_campaigns(token: str = Depends(get_bearer_token), campaign_service=Depends(get_campaign_service)):
     try:
@@ -62,6 +64,22 @@ def list_campaign_contributions_owner(
         logging.exception("List owner campaign contributions failed")
         raise HTTPException(status_code=500, detail="Internal server error")
 
+@router.get("/{slug}", response_model=CampaignResponse)
+def get_campaign_by_slug(
+    slug: str,
+    token: str | None = Depends(get_optional_bearer_token),
+    campaign_service=Depends(get_campaign_service),
+):
+    try:
+        return campaign_service.get_by_slug(slug, token)
+    except HTTPException:
+        raise
+    except Exception:
+        logging.exception("Get campaign by slug request failed")
+        raise HTTPException(status_code=500, detail="Internal server error")
+
+# post
+
 @router.post("/", response_model=CampaignResultResponse)
 async def create_campaign(
     request: Request,
@@ -83,6 +101,8 @@ async def create_campaign(
     except Exception:
         logging.exception("Create campaign request failed")
         raise HTTPException(status_code=500, detail="Internal server error")
+
+# put
 
 @router.put("/{campaign_id}", response_model=CampaignResultResponse)
 async def update_campaign(
@@ -107,6 +127,8 @@ async def update_campaign(
         logging.exception("Update campaign request failed")
         raise HTTPException(status_code=500, detail="Internal server error")
 
+# delete
+
 @router.delete("/{campaign_id}", response_model=MessageResponse)
 def delete_campaign(
     campaign_id: int,
@@ -119,18 +141,4 @@ def delete_campaign(
         raise
     except Exception:
         logging.exception("Delete campaign request failed")
-        raise HTTPException(status_code=500, detail="Internal server error")
-
-@router.get("/{slug}", response_model=CampaignResponse)
-def get_campaign_by_slug(
-    slug: str,
-    token: str | None = Depends(get_optional_bearer_token),
-    campaign_service=Depends(get_campaign_service),
-):
-    try:
-        return campaign_service.get_by_slug(slug, token)
-    except HTTPException:
-        raise
-    except Exception:
-        logging.exception("Get campaign by slug request failed")
         raise HTTPException(status_code=500, detail="Internal server error")
