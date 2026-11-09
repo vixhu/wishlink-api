@@ -5,7 +5,7 @@ from fastapi.responses import JSONResponse
 from app.config import settings
 from pathlib import Path
 from fastapi.staticfiles import StaticFiles
-from app.api import auth, campaigns, contributions, payment_events, payout_accounts, payouts, users
+from app.api import auth, campaigns, contributions, payment_events, payout_accounts, payouts, profiles, users
 
 app = FastAPI(
     title="WishLink API",
@@ -58,6 +58,7 @@ app.include_router(contributions.router)
 app.include_router(payout_accounts.router)
 app.include_router(payouts.router)
 app.include_router(payment_events.router)
+app.include_router(profiles.router)
 
 uploads_dir = Path("uploads")
 uploads_dir.mkdir(exist_ok=True)
