@@ -3,3 +3,4 @@ app/__pycache__/config.cpython-313.pyc
 /app/__pycache__
 /app/models/__pycache__
 .env
+/app/services/__pycache__

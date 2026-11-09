@@ -15,6 +15,7 @@ class User(Base):
     bio = Column(Text, nullable=True)
     is_verified = Column(Boolean, nullable=False, server_default=text("0"))
     is_active = Column(Boolean, nullable=False, server_default=text("1"))
+    is_admin = Column(Boolean, nullable=False, server_default=text("0"))
     created_at = Column(TIMESTAMP, server_default=text("CURRENT_TIMESTAMP"))
     created_by = Column(TIMESTAMP, server_default=text("CURRENT_TIMESTAMP"))
     updated_at = Column(TIMESTAMP, server_default=text("CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"))
