@@ -3,16 +3,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from app.config import settings
-from app.api import (
-    auth,
-    campaign_images,
-    campaigns,
-    contributions,
-    payment_events,
-    payout_accounts,
-    payouts,
-    users,
-)
+from app.api import auth, campaign_images, campaigns, contributions, payment_events, payout_accounts, payouts, users
 
 app = FastAPI(
     title="WishLink API",
