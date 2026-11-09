@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     reset_token_expire_minutes: int = 30
     email_verify_expire_minutes: int = 1440
     docs_enabled: bool = True
+    cors_origins: str = ""
     webhook_secret: str = ""
     payment_dev_mode: bool = True
     razorpay_key_id: str = ""

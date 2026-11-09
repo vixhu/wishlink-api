@@ -1,9 +1,10 @@
 import logging
+import os
 from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.api import auth, campaigns, contributions, payment_events, payout_accounts, payouts, profiles, users
@@ -13,19 +14,24 @@ app = FastAPI(
     title="WishLink API",
     description="Backend API for WishLink",
     version="1.0.0",
-    docs_url="/docs" if settings.docs_enabled else None,
+    docs_url="/" if settings.docs_enabled else None,
     redoc_url=None,
     openapi_url="/openapi.json" if settings.docs_enabled else None,
 )
+
+if settings.docs_enabled:
+
+    @app.get("/docs", include_in_schema=False)
+    def redirect_legacy_docs():
+        return RedirectResponse(url="/", status_code=307)
 
 origins = [
     "http://localhost:3000",
     "http://localhost:5173",
 ]
 
-extra_origins = getattr(settings, "cors_origins", None)
-if extra_origins:
-    origins.extend(origin.strip() for origin in extra_origins.split(",") if origin.strip())
+if settings.cors_origins:
+    origins.extend(origin.strip() for origin in settings.cors_origins.split(",") if origin.strip())
 
 app.add_middleware(
     CORSMiddleware,
@@ -64,6 +70,7 @@ app.include_router(payouts.router)
 app.include_router(users.router)
 app.include_router(profiles.router)
 
-uploads_dir = Path("uploads")
-uploads_dir.mkdir(exist_ok=True)
-app.mount("/uploads", StaticFiles(directory=str(uploads_dir)), name="uploads")
+if not os.environ.get("VERCEL"):
+    uploads_dir = Path("uploads")
+    uploads_dir.mkdir(exist_ok=True)
+    app.mount("/uploads", StaticFiles(directory=str(uploads_dir)), name="uploads")
