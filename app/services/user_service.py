@@ -1,19 +1,18 @@
 import logging
-
 from fastapi import Depends, HTTPException
 from pwdlib import PasswordHash
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.users import User
-from app.services.token_service import TokenService, get_token_service
-from app.services.validation_service import ValidationService, get_validation_service
+from app.services.token_service import get_token_service
+from app.services.validation_service import get_validation_service
 from app.utils.text import strip_and_lower, strip_text
 
 password_hasher = PasswordHash.recommended()
 
 class UserService:
-    def __init__(self, db, token_service: TokenService, validation_service: ValidationService):
+    def __init__(self, db, token_service, validation_service):
         self.db = db
         self.token_service = token_service
         self.validation_service = validation_service
@@ -232,10 +231,9 @@ class UserService:
             logging.exception("Username existence check failed")
             raise HTTPException(status_code=500, detail="Internal server error")
 
-
 def get_user_service(
     db: Session = Depends(get_db),
-    token_service: TokenService = Depends(get_token_service),
-    validation_service: ValidationService = Depends(get_validation_service),
-) -> UserService:
+    token_service=Depends(get_token_service),
+    validation_service=Depends(get_validation_service),
+):
     return UserService(db, token_service, validation_service)

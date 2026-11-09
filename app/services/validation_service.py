@@ -1,12 +1,9 @@
 import logging
 import re
-
 from fastapi import HTTPException
-
 from app.utils.text import strip_and_lower, strip_text
 
 EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-
 
 class ValidationService:
     DEFAULT_PASSWORD_POLICY = {
@@ -141,14 +138,11 @@ class ValidationService:
                 user_create.profile_image = profile_image
             if hasattr(user_create, "bio"):
                 user_create.bio = bio
-            if hasattr(user_create, "is_admin"):
-                user_create.is_admin = False
         except HTTPException:
             raise
         except Exception:
             logging.exception("Registration validation failed")
             raise HTTPException(status_code=500, detail="Internal server error")
-
 
 def get_validation_service() -> ValidationService:
     return ValidationService()

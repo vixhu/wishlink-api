@@ -1,76 +1,34 @@
+import logging
 from datetime import datetime, timedelta, timezone
-from fastapi import Depends, HTTPException
+from typing import Annotated
+from fastapi import Depends, Header, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jwt import ExpiredSignatureError, InvalidTokenError, decode as jwt_decode, encode as jwt_encode
-from sqlalchemy.orm import Session
 from app.config import settings
-from app.database import get_db
-from app.models.password_reset_tokens import PasswordResetToken
-from app.utils.date_utils import get_utc_now
 
 oauth2_scheme = HTTPBearer(auto_error=True)
+optional_bearer = HTTPBearer(auto_error=False)
 
 def get_bearer_token(credentials: HTTPAuthorizationCredentials = Depends(oauth2_scheme)) -> str:
     return credentials.credentials
 
+def get_optional_bearer_token(
+    credentials: HTTPAuthorizationCredentials | None = Depends(optional_bearer),
+) -> str | None:
+    if credentials is None:
+        return None
+    return credentials.credentials
+
 class TokenService:
-    def __init__(self, db):
-        self.db = db
-
-
     @staticmethod
     def verify_access_token(token: str):
         try:
             payload = jwt_decode(token, settings.access_secret, algorithms=[settings.algorithm])
             return payload["sub"]
         except ExpiredSignatureError:
-            raise HTTPException(status_code=401, detail = "Token has expired")
+            raise HTTPException(status_code=401, detail="Token has expired")
         except InvalidTokenError:
-            raise HTTPException(status_code=401, detail = "Invalid Token")
-        
-    @staticmethod
-    def verify_temp_token(token: str):
-        try:
-            payload = jwt_decode(token, settings.temp_secret, algorithms=[settings.algorithm])
-            return payload["sub"]
-        except ExpiredSignatureError:
-            raise HTTPException(status_code=401, detail = "Token has expired")
-        except InvalidTokenError:
-            raise HTTPException(status_code=401, detail = "Invalid Token")
-
-    def invalidate_unused_reset_tokens(self, user_id: int):
-        reset_tokens = self.db.query(PasswordResetToken).filter(
-            PasswordResetToken.user_id == user_id,
-            PasswordResetToken.is_used == False,
-            PasswordResetToken.expires_at <= get_utc_now()).all()
-
-        for token in reset_tokens:
-            token.is_used = True
-            token.updated_at = get_utc_now()
-
-        self.db.commit()
-
-    @staticmethod
-    def decode_token(token: str, secret: str):
-        try:
-            payload = jwt_decode(token, secret, algorithms=[settings.algorithm])
-            return payload["sub"]
-        except InvalidTokenError:
-            raise HTTPException(status_code=401, detail="Invalid or expired Token")
-
-    def create_reset_token(self, user_id: int, is_admin: bool):
-        return self.create_jwt_token(
-            data={"sub": str(user_id), "is_admin": is_admin},
-            secret=settings.temp_secret,
-            expires_delta=timedelta(minutes=settings.reset_token_expire_minutes),
-        )
-
-    def create_refresh_token(self, user_id: int, is_admin: bool):
-        token_data = {
-            "sub": str(user_id),
-            "is_admin": is_admin,
-        }
-        return self.create_jwt_token(token_data, settings.refresh_secret, timedelta(days=settings.refresh_token_expire_days))
+            raise HTTPException(status_code=401, detail="Invalid Token")
 
     def create_access_token(self, user_id: int, is_admin: bool):
         return self.create_jwt_token(
@@ -78,7 +36,7 @@ class TokenService:
             secret=settings.access_secret,
             expires_delta=timedelta(minutes=settings.access_token_expire_minutes),
         )
-    
+
     @staticmethod
     def create_jwt_token(data: dict, secret: str, expires_delta: timedelta):
         to_encode = data.copy()
@@ -86,15 +44,15 @@ class TokenService:
         to_encode.update({"exp": expire, "iat": datetime.now(timezone.utc)})
         return jwt_encode(to_encode, secret, algorithm=settings.algorithm)
 
-    def create_temp_token(self, user_id: int, is_admin: bool):
-        return self.create_jwt_token(
-            data={"sub": str(user_id), "is_admin": is_admin},
-            secret=settings.temp_secret,
-            expires_delta=timedelta(minutes=settings.reset_token_expire_minutes))
+def get_token_service():
+    return TokenService()
 
-
-def get_token_service(
-        db: Session = Depends(get_db)) -> TokenService:
-    return TokenService(db)
-
-
+def verify_webhook_secret(
+    x_webhook_secret: Annotated[str | None, Header()] = None,
+) -> None:
+    expected = settings.webhook_secret
+    if not expected:
+        logging.warning("webhook_secret is not configured")
+        raise HTTPException(status_code=503, detail="Webhook not configured")
+    if not x_webhook_secret or x_webhook_secret != expected:
+        raise HTTPException(status_code=401, detail="Invalid webhook secret")
