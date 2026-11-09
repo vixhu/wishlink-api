@@ -1,13 +1,11 @@
 import logging
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query
 from app.schemas.campaigns import CampaignCreate, CampaignListResponse, CampaignResponse, CampaignResultResponse, CampaignUpdate
 from app.schemas.contributions import ContributionListResponse
 from app.schemas.users import MessageResponse
 from app.services.campaign_service import get_campaign_service
 from app.services.contribution_service import get_contribution_service
-from app.services.media_service import get_media_service
 from app.services.token_service import get_bearer_token, get_optional_bearer_token
-from app.utils.campaign_form import parse_create_form, parse_update_form, upload_cover_from_form
 
 router = APIRouter(prefix="/campaigns", tags=["Campaigns"])
 
@@ -81,20 +79,12 @@ def get_campaign_by_slug(
 # post
 
 @router.post("/", response_model=CampaignResultResponse)
-async def create_campaign(
-    request: Request,
+def create_campaign(
+    data: CampaignCreate,
     token: str = Depends(get_bearer_token),
     campaign_service=Depends(get_campaign_service),
-    media_service=Depends(get_media_service),
 ):
     try:
-        content_type = request.headers.get("content-type", "")
-        if "multipart/form-data" in content_type:
-            form = await request.form()
-            uploaded_url = await upload_cover_from_form(form, media_service)
-            data = parse_create_form(form, uploaded_url)
-        else:
-            data = CampaignCreate.model_validate(await request.json())
         return campaign_service.create(token, data)
     except HTTPException:
         raise
@@ -105,21 +95,13 @@ async def create_campaign(
 # put
 
 @router.put("/{campaign_id}", response_model=CampaignResultResponse)
-async def update_campaign(
+def update_campaign(
     campaign_id: int,
-    request: Request,
+    data: CampaignUpdate,
     token: str = Depends(get_bearer_token),
     campaign_service=Depends(get_campaign_service),
-    media_service=Depends(get_media_service),
 ):
     try:
-        content_type = request.headers.get("content-type", "")
-        if "multipart/form-data" in content_type:
-            form = await request.form()
-            uploaded_url = await upload_cover_from_form(form, media_service)
-            data = parse_update_form(form, uploaded_url)
-        else:
-            data = CampaignUpdate.model_validate(await request.json())
         return campaign_service.update(token, campaign_id, data)
     except HTTPException:
         raise
