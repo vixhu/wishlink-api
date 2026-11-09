@@ -1,4 +1,5 @@
 import logging
+import uuid
 from fastapi import Depends, HTTPException
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -69,9 +70,6 @@ class PayoutAccountService:
             user = self.user_service.get_user_from_token(token)
             account = self._get_owned_account(account_id, user.id)
 
-            if data.verification_status is not None:
-                account.verification_status = data.verification_status
-
             if data.is_default is not None:
                 if data.is_default:
                     self._clear_default(user.id)
@@ -105,6 +103,38 @@ class PayoutAccountService:
             self.db.rollback()
             logging.exception("Delete payout account failed")
             raise HTTPException(status_code=500, detail="Internal server error")
+
+    def link_gateway_account(self, token: str, data):
+        user = self.user_service.get_user_from_token(token)
+        gateway_account_id = f"link_{user.id}_{uuid.uuid4().hex[:12]}"
+        account = PayoutAccount(
+            user_id=user.id,
+            gateway_account_id=gateway_account_id,
+            account_type=data.account_type,
+            verification_status="pending",
+            is_default=False,
+        )
+        self.db.add(account)
+        self.db.commit()
+        self.db.refresh(account)
+        onboarding_url = f"https://dashboard.razorpay.com/route/onboarding/{gateway_account_id}"
+        if data.return_url:
+            onboarding_url = f"{onboarding_url}?return_url={data.return_url}"
+        return {
+            "message": "Payout account linking started",
+            "account": self._serialize_account(account),
+            "onboarding_url": onboarding_url,
+        }
+
+    def apply_verification_from_gateway(self, gateway_account_id: str, status: str):
+        account = self.db.query(PayoutAccount).filter(PayoutAccount.gateway_account_id == gateway_account_id).first()
+        if not account:
+            return None
+        if status not in {"pending", "verified", "rejected"}:
+            return None
+        account.verification_status = status
+        self.db.commit()
+        return account
 
     def get_owned_verified_account(self, user_id: int, payout_account_id: int) -> PayoutAccount:
         account = self._get_owned_account(payout_account_id, user_id)

@@ -231,6 +231,36 @@ class UserService:
             logging.exception("Username existence check failed")
             raise HTTPException(status_code=500, detail="Internal server error")
 
+    def set_password(self, user_id: int, new_password: str):
+        try:
+            user = self.get_user_by_id(user_id)
+            if not user:
+                raise HTTPException(status_code=404, detail="User not found")
+            user.password_hash = password_hasher.hash(new_password)
+            self.db.commit()
+        except HTTPException:
+            self.db.rollback()
+            raise
+        except Exception:
+            self.db.rollback()
+            logging.exception("Set password failed")
+            raise HTTPException(status_code=500, detail="Internal server error")
+
+    def mark_email_verified(self, user_id: int):
+        try:
+            user = self.get_user_by_id(user_id)
+            if not user:
+                raise HTTPException(status_code=404, detail="User not found")
+            user.is_verified = True
+            self.db.commit()
+        except HTTPException:
+            self.db.rollback()
+            raise
+        except Exception:
+            self.db.rollback()
+            logging.exception("Mark email verified failed")
+            raise HTTPException(status_code=500, detail="Internal server error")
+
 def get_user_service(
     db: Session = Depends(get_db),
     token_service=Depends(get_token_service),

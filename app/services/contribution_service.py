@@ -7,6 +7,8 @@ from app.models.contributions import Contribution
 from app.services.campaign_service import get_campaign_service
 from app.services.user_service import get_user_service
 from app.services.validation_service import get_validation_service
+from app.services.campaign_funding import campaign_status_value
+from app.utils.datetime_utils import get_utc_now
 from app.utils.text import strip_and_lower, strip_text
 
 class ContributionService:
@@ -25,8 +27,10 @@ class ContributionService:
     def create(self, data, token: str | None):
         try:
             campaign = self.campaign_service.get_campaign_entity(data.campaign_id)
-            if campaign.status != "active":
+            if campaign_status_value(campaign) != "active":
                 raise HTTPException(status_code=400, detail="Campaign is not accepting contributions")
+            if campaign.deadline and campaign.deadline < get_utc_now():
+                raise HTTPException(status_code=400, detail="Campaign deadline has passed")
 
             user_id = None
             contributor_name = strip_text(data.contributor_name)
@@ -115,6 +119,29 @@ class ContributionService:
         except Exception:
             logging.exception("List contributions failed")
             raise HTTPException(status_code=500, detail="Internal server error")
+
+    def list_mine(self, token: str):
+        user = self.user_service.get_user_from_token(token)
+        rows = (
+            self.db.query(Contribution)
+            .filter(Contribution.user_id == user.id)
+            .order_by(Contribution.id.desc())
+            .all()
+        )
+        return {"contributions": [self._serialize_contribution(r, public=False) for r in rows]}
+
+    def list_for_owner_campaign(self, token: str, campaign_id: int):
+        user = self.user_service.get_user_from_token(token)
+        campaign = self.campaign_service.get_campaign_entity(campaign_id)
+        if campaign.user_id != user.id:
+            raise HTTPException(status_code=403, detail="Not allowed")
+        rows = (
+            self.db.query(Contribution)
+            .filter(Contribution.campaign_id == campaign_id)
+            .order_by(Contribution.id.desc())
+            .all()
+        )
+        return {"contributions": [self._serialize_contribution(r, public=False) for r in rows]}
 
     def get_by_id(self, contribution_id: int, token: str | None):
         try:

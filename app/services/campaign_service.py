@@ -3,10 +3,13 @@ from fastapi import Depends, HTTPException
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from app.database import get_db
+from app.models.campaign_images import CampaignImage
 from app.models.campaigns import Campaign
 from app.schemas.campaigns import CAMPAIGN_STATUSES
 from app.services.user_service import get_user_service
-from app.utils.text import slugify, strip_text
+from app.services.campaign_funding import PUBLIC_STATUSES, build_campaign_stats, campaign_status_value
+from app.utils.datetime_utils import get_utc_now
+from app.utils.text import slugify, strip_and_lower, strip_text
 
 TERMINAL_STATUSES = {"completed", "cancelled"}
 OWNER_TRANSITIONS = {
@@ -21,13 +24,21 @@ class CampaignService:
         self.db = db
         self.user_service = user_service
 
-    def get_by_slug(self, slug: str):
+    def get_by_slug(self, slug: str, token: str | None = None):
         try:
             slug = (slug or "").strip().lower()
             campaign = self.db.query(Campaign).filter(Campaign.slug == slug).first()
             if not campaign:
                 raise HTTPException(status_code=404, detail="Campaign not found")
-            return self._serialize_campaign(campaign)
+            owner_id = None
+            if token:
+                try:
+                    owner_id = self.user_service.get_user_from_token(token).id
+                except HTTPException:
+                    owner_id = None
+            if not self._can_view_campaign(campaign, owner_id):
+                raise HTTPException(status_code=404, detail="Campaign not found")
+            return self._serialize_campaign(campaign, include_stats=True)
         except HTTPException:
             raise
         except Exception:
@@ -43,7 +54,7 @@ class CampaignService:
                 .order_by(Campaign.id.desc())
                 .all()
             )
-            return {"campaigns": [self._serialize_campaign(c) for c in rows]}
+            return {"campaigns": [self._serialize_campaign(c, include_stats=True) for c in rows]}
         except HTTPException:
             raise
         except Exception:
@@ -70,11 +81,14 @@ class CampaignService:
                 deadline=data.deadline,
             )
             self.db.add(campaign)
+            self.db.flush()
+            if data.cover_image_url is not None:
+                self._sync_cover_image(campaign.id, data.cover_image_url)
             self.db.commit()
             self.db.refresh(campaign)
             return {
                 "message": "Campaign created successfully",
-                "campaign": self._serialize_campaign(campaign),
+                "campaign": self._serialize_campaign(campaign, include_stats=True),
             }
         except HTTPException:
             self.db.rollback()
@@ -115,11 +129,14 @@ class CampaignService:
             if data.status is not None:
                 self._apply_status_transition(campaign, data.status)
 
+            if data.cover_image_url is not None:
+                self._sync_cover_image(campaign.id, data.cover_image_url)
+
             self.db.commit()
             self.db.refresh(campaign)
             return {
                 "message": "Campaign updated successfully",
-                "campaign": self._serialize_campaign(campaign),
+                "campaign": self._serialize_campaign(campaign, include_stats=True),
             }
         except HTTPException:
             self.db.rollback()
@@ -153,6 +170,33 @@ class CampaignService:
             logging.exception("Delete campaign failed")
             raise HTTPException(status_code=500, detail="Internal server error")
 
+    def list_public(self, limit: int = 50):
+        rows = (
+            self.db.query(Campaign)
+            .filter(Campaign.status.in_(list(PUBLIC_STATUSES)))
+            .order_by(Campaign.id.desc())
+            .limit(min(limit, 100))
+            .all()
+        )
+        return {"campaigns": [self._serialize_campaign(c, include_stats=True) for c in rows]}
+
+    def list_by_username(self, username: str):
+        user = self.user_service.find_user_by_username(strip_and_lower(username))
+        if not user or not user.is_active:
+            raise HTTPException(status_code=404, detail="User not found")
+        rows = (
+            self.db.query(Campaign)
+            .filter(Campaign.user_id == user.id, Campaign.status.in_(list(PUBLIC_STATUSES)))
+            .order_by(Campaign.id.desc())
+            .all()
+        )
+        return {"campaigns": [self._serialize_campaign(c, include_stats=True) for c in rows]}
+
+    def get_by_id(self, token: str, campaign_id: int):
+        user = self.user_service.get_user_from_token(token)
+        campaign = self._get_owned_campaign(campaign_id, user.id)
+        return self._serialize_campaign(campaign, include_stats=True)
+
     def get_campaign_entity(self, campaign_id: int) -> Campaign:
         campaign = self.db.query(Campaign).filter(Campaign.id == campaign_id).first()
         if not campaign:
@@ -184,6 +228,31 @@ class CampaignService:
             )
         campaign.status = new_status
 
+    def _sync_cover_image(self, campaign_id: int, image_url: str | None):
+        url = strip_text(image_url)
+        cover = (
+            self.db.query(CampaignImage)
+            .filter(CampaignImage.campaign_id == campaign_id, CampaignImage.is_cover == True)  # noqa: E712
+            .first()
+        )
+        if not url:
+            if cover:
+                self.db.delete(cover)
+            return
+        if len(url) > 500:
+            raise HTTPException(status_code=422, detail="Cover image URL must be at most 500 characters")
+        if cover:
+            cover.image_url = url
+        else:
+            self.db.add(
+                CampaignImage(
+                    campaign_id=campaign_id,
+                    image_url=url,
+                    is_cover=True,
+                    sort_order=0,
+                )
+            )
+
     def _unique_slug(self, title: str) -> str:
         base = slugify(title)
         candidate = base
@@ -195,12 +264,15 @@ class CampaignService:
                 candidate = candidate[:255]
         return candidate
 
-    @staticmethod
-    def _serialize_campaign(campaign: Campaign):
-        status = campaign.status
-        if hasattr(status, "value"):
-            status = status.value
-        return {
+    def _can_view_campaign(self, campaign: Campaign, viewer_user_id: int | None) -> bool:
+        status = campaign_status_value(campaign)
+        if viewer_user_id is not None and campaign.user_id == viewer_user_id:
+            return True
+        return status in PUBLIC_STATUSES
+
+    def _serialize_campaign(self, campaign: Campaign, include_stats: bool = False):
+        status = campaign_status_value(campaign)
+        data = {
             "id": campaign.id,
             "user_id": campaign.user_id,
             "title": campaign.title,
@@ -211,7 +283,15 @@ class CampaignService:
             "product_url": campaign.product_url,
             "status": status,
             "deadline": campaign.deadline,
+            "raised_amount": 0,
+            "contributor_count": 0,
+            "percent_funded": 0,
+            "cover_image_url": None,
+            "days_left": None,
         }
+        if include_stats:
+            data.update(build_campaign_stats(self.db, campaign))
+        return data
 
 def get_campaign_service(
     db: Session = Depends(get_db),
