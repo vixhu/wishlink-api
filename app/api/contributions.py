@@ -7,20 +7,6 @@ from app.services.token_service import get_bearer_token, get_optional_bearer_tok
 
 router = APIRouter(prefix="/contributions", tags=["Contributions"])
 
-@router.post("/", response_model=ContributionResultResponse)
-def create_contribution(
-    data: ContributionCreate,
-    token: str | None = Depends(get_optional_bearer_token),
-    service=Depends(get_contribution_service),
-):
-    try:
-        return service.create(data, token)
-    except HTTPException:
-        raise
-    except Exception:
-        logging.exception("Create contribution request failed")
-        raise HTTPException(status_code=500, detail="Internal server error")
-
 @router.get("/me", response_model=ContributionListResponse)
 def list_my_contributions(
     token: str = Depends(get_bearer_token),
@@ -46,6 +32,20 @@ def list_contributions_for_campaign(
         raise
     except Exception:
         logging.exception("List contributions request failed")
+        raise HTTPException(status_code=500, detail="Internal server error")
+
+@router.post("/", response_model=ContributionResultResponse)
+def create_contribution(
+    data: ContributionCreate,
+    token: str | None = Depends(get_optional_bearer_token),
+    service=Depends(get_contribution_service),
+):
+    try:
+        return service.create(data, token)
+    except HTTPException:
+        raise
+    except Exception:
+        logging.exception("Create contribution request failed")
         raise HTTPException(status_code=500, detail="Internal server error")
 
 @router.post("/{contribution_id}/checkout", response_model=CheckoutResponse)

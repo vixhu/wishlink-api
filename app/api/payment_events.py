@@ -10,6 +10,47 @@ from app.services.token_service import verify_webhook_secret
 
 router = APIRouter(prefix="/webhooks/payments", tags=["Payment Webhooks"])
 
+@router.post("/razorpay/payouts", response_model=MessageResponse)
+async def razorpay_payout_webhook(
+    request: Request,
+    x_razorpay_signature: str | None = Header(default=None),
+    payment_service=Depends(get_payment_service),
+    payout_service=Depends(get_payout_service),
+    payout_account_service=Depends(get_payout_account_service),
+):
+    try:
+        body = await request.body()
+        result = payment_service.process_razorpay_payout_webhook(body, x_razorpay_signature)
+        if result.get("fund_account_id"):
+            payout_account_service.apply_verification_from_gateway(
+                result["fund_account_id"],
+                result.get("verification_status", "verified"),
+            )
+        if result.get("gateway_payout_id") and result.get("payout_status"):
+            payout_service.apply_gateway_status(result["gateway_payout_id"], result["payout_status"])
+        return {"message": "Payout webhook processed"}
+    except HTTPException:
+        raise
+    except Exception:
+        logging.exception("Razorpay payout webhook failed")
+        raise HTTPException(status_code=500, detail="Internal server error")
+
+@router.post("/razorpay", response_model=MessageResponse)
+async def razorpay_payment_webhook(
+    request: Request,
+    x_razorpay_signature: str | None = Header(default=None),
+    payment_service=Depends(get_payment_service),
+):
+    try:
+        body = await request.body()
+        payment_service.process_razorpay_webhook(body, x_razorpay_signature)
+        return {"message": "Webhook processed"}
+    except HTTPException:
+        raise
+    except Exception:
+        logging.exception("Razorpay webhook failed")
+        raise HTTPException(status_code=500, detail="Internal server error")
+
 @router.post("/", response_model=PaymentEventResultResponse)
 def ingest_payment_webhook(
     data: PaymentWebhookPayload,
@@ -37,45 +78,4 @@ def ingest_payment_webhook(
         raise
     except Exception:
         logging.exception("Payment webhook request failed")
-        raise HTTPException(status_code=500, detail="Internal server error")
-
-@router.post("/razorpay", response_model=MessageResponse)
-async def razorpay_payment_webhook(
-    request: Request,
-    x_razorpay_signature: str | None = Header(default=None),
-    payment_service=Depends(get_payment_service),
-):
-    try:
-        body = await request.body()
-        payment_service.process_razorpay_webhook(body, x_razorpay_signature)
-        return {"message": "Webhook processed"}
-    except HTTPException:
-        raise
-    except Exception:
-        logging.exception("Razorpay webhook failed")
-        raise HTTPException(status_code=500, detail="Internal server error")
-
-@router.post("/razorpay/payouts", response_model=MessageResponse)
-async def razorpay_payout_webhook(
-    request: Request,
-    x_razorpay_signature: str | None = Header(default=None),
-    payment_service=Depends(get_payment_service),
-    payout_service=Depends(get_payout_service),
-    payout_account_service=Depends(get_payout_account_service),
-):
-    try:
-        body = await request.body()
-        result = payment_service.process_razorpay_payout_webhook(body, x_razorpay_signature)
-        if result.get("fund_account_id"):
-            payout_account_service.apply_verification_from_gateway(
-                result["fund_account_id"],
-                result.get("verification_status", "verified"),
-            )
-        if result.get("gateway_payout_id") and result.get("payout_status"):
-            payout_service.apply_gateway_status(result["gateway_payout_id"], result["payout_status"])
-        return {"message": "Payout webhook processed"}
-    except HTTPException:
-        raise
-    except Exception:
-        logging.exception("Razorpay payout webhook failed")
         raise HTTPException(status_code=500, detail="Internal server error")

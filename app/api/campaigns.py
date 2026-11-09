@@ -62,20 +62,6 @@ def list_campaign_contributions_owner(
         logging.exception("List owner campaign contributions failed")
         raise HTTPException(status_code=500, detail="Internal server error")
 
-@router.get("/{slug}", response_model=CampaignResponse)
-def get_campaign_by_slug(
-    slug: str,
-    token: str | None = Depends(get_optional_bearer_token),
-    campaign_service=Depends(get_campaign_service),
-):
-    try:
-        return campaign_service.get_by_slug(slug, token)
-    except HTTPException:
-        raise
-    except Exception:
-        logging.exception("Get campaign by slug request failed")
-        raise HTTPException(status_code=500, detail="Internal server error")
-
 @router.post("/", response_model=CampaignResultResponse)
 async def create_campaign(
     request: Request,
@@ -133,4 +119,18 @@ def delete_campaign(
         raise
     except Exception:
         logging.exception("Delete campaign request failed")
+        raise HTTPException(status_code=500, detail="Internal server error")
+
+@router.get("/{slug}", response_model=CampaignResponse)
+def get_campaign_by_slug(
+    slug: str,
+    token: str | None = Depends(get_optional_bearer_token),
+    campaign_service=Depends(get_campaign_service),
+):
+    try:
+        return campaign_service.get_by_slug(slug, token)
+    except HTTPException:
+        raise
+    except Exception:
+        logging.exception("Get campaign by slug request failed")
         raise HTTPException(status_code=500, detail="Internal server error")

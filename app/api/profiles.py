@@ -7,21 +7,7 @@ from app.services.user_service import get_user_service
 
 router = APIRouter(tags=["Profiles"])
 
-RESERVED_USERNAMES = frozenset(
-    {
-        "auth",
-        "campaigns",
-        "contributions",
-        "docs",
-        "health",
-        "openapi.json",
-        "payout-accounts",
-        "payouts",
-        "uploads",
-        "users",
-        "webhooks",
-    }
-)
+RESERVED_USERNAMES = frozenset({"auth", "campaigns", "contributions", "docs", "health", "openapi.json", "payout-accounts", "payouts", "uploads", "users", "webhooks"})
 
 def _reject_reserved_username(username: str):
     if username.strip().lower() in RESERVED_USERNAMES:

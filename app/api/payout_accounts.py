@@ -6,6 +6,7 @@ from app.services.payout_account_service import get_payout_account_service
 from app.services.token_service import get_bearer_token
 
 router = APIRouter(prefix="/payout-accounts", tags=["Payout Accounts"])
+
 @router.get("/", response_model=PayoutAccountListResponse)
 def list_payout_accounts(
     token: str = Depends(get_bearer_token),

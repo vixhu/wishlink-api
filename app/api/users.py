@@ -9,6 +9,19 @@ from app.services.user_service import get_user_service
 
 router = APIRouter(prefix="/users", tags=["Users"])
 
+@router.get("/me/contributions", response_model=ContributionListResponse)
+def get_my_contributions(
+    token: str = Depends(get_bearer_token),
+    contribution_service=Depends(get_contribution_service),
+):
+    try:
+        return contribution_service.list_mine(token)
+    except HTTPException:
+        raise
+    except Exception:
+        logging.exception("Get my contributions failed")
+        raise HTTPException(status_code=500, detail="Internal server error")
+
 @router.get("/", response_model=UserResponse)
 def get_user(token: str = Depends(get_bearer_token), user_service=Depends(get_user_service)):
     try:
@@ -51,17 +64,4 @@ def delete_user(token: str = Depends(get_bearer_token), user_service=Depends(get
         raise
     except Exception:
         logging.exception("Delete user request failed")
-        raise HTTPException(status_code=500, detail="Internal server error")
-
-@router.get("/me/contributions", response_model=ContributionListResponse)
-def get_my_contributions(
-    token: str = Depends(get_bearer_token),
-    contribution_service=Depends(get_contribution_service),
-):
-    try:
-        return contribution_service.list_mine(token)
-    except HTTPException:
-        raise
-    except Exception:
-        logging.exception("Get my contributions failed")
         raise HTTPException(status_code=500, detail="Internal server error")
