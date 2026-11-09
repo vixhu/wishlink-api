@@ -1,29 +1,36 @@
+import os
+
+from dotenv import load_dotenv
 from sqlalchemy import create_engine
 from sqlalchemy.orm import declarative_base, sessionmaker
-from app.config import settings
 
-database_url = settings.database_url
-if database_url.startswith("postgres://"):
-    database_url = "postgresql+psycopg://" + database_url[len("postgres://"):]
-elif database_url.startswith("postgresql://"):
-    database_url = "postgresql+psycopg://" + database_url[len("postgresql://"):]
+load_dotenv()
+
+DATABASE_URL = os.environ["DATABASE_URL"]
+if DATABASE_URL.startswith("postgres://"):
+    DATABASE_URL = "postgresql+psycopg://" + DATABASE_URL[len("postgres://"):]
+elif DATABASE_URL.startswith("postgresql://"):
+    DATABASE_URL = "postgresql+psycopg://" + DATABASE_URL[len("postgresql://"):]
 
 engine = create_engine(
-    database_url,
+    DATABASE_URL,
     pool_pre_ping=True,
-    pool_recycle=3600,
-    pool_size=10,
-    max_overflow=20,
-    pool_reset_on_return="rollback",
-    connect_args={"connect_timeout": 10},
-    future=True
+    pool_size=5,
+    max_overflow=5,
+    pool_timeout=10,
+    connect_args={
+        "connect_timeout": 10,
+        "sslmode": "require",
+    },
 )
-SessionLocal = sessionmaker(bind=engine, autocommit=False, autoflush=False, expire_on_commit=False)
+
+SessionLocal = sessionmaker(
+    bind=engine,
+    autoflush=False,
+    autocommit=False,
+)
 Base = declarative_base()
 
 def get_db():
-    db = SessionLocal()
-    try:
+    with SessionLocal() as db:
         yield db
-    finally:
-        db.close()
