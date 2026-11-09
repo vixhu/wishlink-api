@@ -16,10 +16,9 @@ class PaymentEvent(Base):
         nullable=False,
         server_default=text("'received'"),
     )
-    processed_at = Column(DateTime, nullable=True)
-    
     created_at = Column(TIMESTAMP, server_default=text("CURRENT_TIMESTAMP"))
     created_by = Column(TIMESTAMP, server_default=text("CURRENT_TIMESTAMP"))
     updated_at = Column(TIMESTAMP, server_default=text("CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"))
     updated_by = Column(TIMESTAMP, server_default=text("CURRENT_TIMESTAMP"))
-    
+    processed_at = Column(DateTime, nullable=True)
+

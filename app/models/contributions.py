@@ -2,6 +2,7 @@ from sqlalchemy import Column, String, Text, Boolean, TIMESTAMP, DateTime, Enum,
 from sqlalchemy.dialects.mysql import BIGINT, CHAR
 from app.database import Base
 
+
 class Contribution(Base):
     __tablename__ = "contributions"
 

@@ -2,6 +2,7 @@ from sqlalchemy import Column, String, TIMESTAMP, DateTime, Enum, text
 from sqlalchemy.dialects.mysql import BIGINT
 from app.database import Base
 
+
 class Payout(Base):
     __tablename__ = "payouts"
 

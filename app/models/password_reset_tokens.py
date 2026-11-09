@@ -17,3 +17,4 @@ class PasswordResetToken(Base):
 
     created_at = Column(DateTime, nullable=False, default=get_utc_now)
     created_by = Column(Integer, nullable=False)
+    updated_at = Column(DateTime, nullable=True, onupdate=get_utc_now)
