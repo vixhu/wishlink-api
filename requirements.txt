@@ -1,0 +1,15 @@
+# Web
+fastapi==0.135.1
+uvicorn[standard]==0.42.0
+
+# Config & validation
+pydantic-settings==2.13.1
+python-dotenv>=1.0.0
+
+# Database (MySQL — use mysql+pymysql://... in DATABASE_URL)
+SQLAlchemy==2.0.48
+PyMySQL==1.1.2
+
+# Auth
+PyJWT==2.11.0
+pwdlib[argon2]==0.3.1
