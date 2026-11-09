@@ -1,11 +1,11 @@
 
 # wishlink
 
-wishlink is a personal wishlist crowdfunding platform where users can create wishlists, share them with friends, and receive contributions toward their goals.
+wishlink is a crowdfunding platform for creating wishlists, running campaigns, receiving contributions, and managing subscriptions.
 
 ## about this repository
 
-this repository contains the backend api for wishlink, built with fastapi and postgresql. it handles user authentication, wishlist campaigns, contributions, payments, and withdrawals.
+this repository contains the backend code for wishlink
 
 ## setup
 
