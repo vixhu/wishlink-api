@@ -4,7 +4,6 @@ class UserLogin(BaseModel):
     email: str = Field(min_length=1, max_length=255)
     password: str
 
-
 class UserCreate(BaseModel):
     username: str = Field(min_length=1, max_length=50)
     email: str = Field(min_length=1, max_length=255)
@@ -13,7 +12,6 @@ class UserCreate(BaseModel):
     profile_image: str | None = Field(default=None, max_length=500)
     bio: str | None = Field(default=None, max_length=65535)
 
-
 class UserUpdate(BaseModel):
     username: str | None = Field(default=None, max_length=50)
     email: str | None = Field(default=None, max_length=255)
@@ -21,7 +19,6 @@ class UserUpdate(BaseModel):
     full_name: str | None = Field(default=None, max_length=150)
     profile_image: str | None = Field(default=None, max_length=500)
     bio: str | None = Field(default=None, max_length=65535)
-
 
 class UserResponse(BaseModel):
     id: int
@@ -33,15 +30,12 @@ class UserResponse(BaseModel):
     is_verified: bool
     is_active: bool
 
-
 class MessageResponse(BaseModel):
     message: str
-
 
 class UserResultResponse(BaseModel):
     message: str
     user: UserResponse
-
 
 class LoginResponse(BaseModel):
     access_token: str
