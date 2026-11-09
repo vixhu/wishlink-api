@@ -1,6 +1,6 @@
 import logging
 from fastapi import APIRouter, Depends, HTTPException
-from app.schemas.payout_accounts import PayoutAccountCreate, PayoutAccountListResponse, PayoutAccountResultResponse, PayoutAccountUpdate
+from app.schemas.payout_accounts import PayoutAccountCreate, PayoutAccountLinkRequest, PayoutAccountLinkResponse, PayoutAccountListResponse, PayoutAccountResultResponse, PayoutAccountUpdate
 from app.schemas.users import MessageResponse
 from app.services.payout_account_service import get_payout_account_service
 from app.services.token_service import get_bearer_token
@@ -17,6 +17,20 @@ def list_payout_accounts(
         raise
     except Exception:
         logging.exception("List payout accounts request failed")
+        raise HTTPException(status_code=500, detail="Internal server error")
+
+@router.post("/link", response_model=PayoutAccountLinkResponse)
+def link_payout_account(
+    data: PayoutAccountLinkRequest,
+    token: str = Depends(get_bearer_token),
+    service=Depends(get_payout_account_service),
+):
+    try:
+        return service.link_gateway_account(token, data)
+    except HTTPException:
+        raise
+    except Exception:
+        logging.exception("Link payout account failed")
         raise HTTPException(status_code=500, detail="Internal server error")
 
 @router.post("/", response_model=PayoutAccountResultResponse)
