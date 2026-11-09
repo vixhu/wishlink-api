@@ -7,8 +7,11 @@ class PayoutAccountCreate(BaseModel):
     is_default: bool = False
 
 class PayoutAccountUpdate(BaseModel):
-    verification_status: str | None = Field(default=None, pattern="^(pending|verified|rejected)$")
     is_default: bool | None = None
+
+class PayoutAccountLinkRequest(BaseModel):
+    account_type: str = Field(pattern="^(bank|upi)$")
+    return_url: str | None = Field(default=None, max_length=500)
 
 class PayoutAccountResponse(BaseModel):
     id: int
@@ -25,3 +28,8 @@ class PayoutAccountListResponse(BaseModel):
 class PayoutAccountResultResponse(BaseModel):
     message: str
     account: PayoutAccountResponse
+
+class PayoutAccountLinkResponse(BaseModel):
+    message: str
+    account: PayoutAccountResponse
+    onboarding_url: str

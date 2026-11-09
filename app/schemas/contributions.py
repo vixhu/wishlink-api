@@ -31,3 +31,15 @@ class ContributionListResponse(BaseModel):
 class ContributionResultResponse(BaseModel):
     message: str
     contribution: ContributionResponse
+
+class CheckoutResponse(BaseModel):
+    contribution_id: int
+    amount: int
+    currency: str
+    gateway: str
+    gateway_order_id: str | None = None
+    razorpay_key_id: str = ""
+    dev_mode: bool = False
+
+class DevPaymentConfirm(BaseModel):
+    gateway_payment_id: str | None = None

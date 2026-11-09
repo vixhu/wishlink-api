@@ -22,3 +22,8 @@ class PayoutListResponse(BaseModel):
 class PayoutResultResponse(BaseModel):
     message: str
     payout: PayoutResponse
+
+class PayoutSubmitResponse(BaseModel):
+    message: str
+    payout: PayoutResponse
+    gateway_payout_id: str | None = None
